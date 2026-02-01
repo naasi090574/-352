@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Редактор — Панель звуков (3 кнопки)</title>
+  <style>
+    :root{
+      --panel:#0b1230cc;
+      --txt:#d7f7ff;
+      --muted:#98b7c2;
+      --shadow: 0 18px 60px rgba(0,0,0,.55);
+      --r: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--txt);
+      background:
+        radial-gradient(900px 500px at 25% 20%, rgba(0,255,255,.10), transparent 55%),
+        radial-gradient(900px 500px at 80% 70%, rgba(255,0,255,.10), transparent 55%),
+        linear-gradient(180deg, #040513, #060824 60%, #040513);
+      padding:24px;
+    }
+    .wrap{max-width:1100px;margin:0 auto}
+    .top{display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:14px;}
+    .title{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+    h1{margin:0; font-size:20px; letter-spacing:.06em; text-transform:uppercase; opacity:.95;}
+    .badge{
+      font-size:12px; color:var(--muted);
+      padding:6px 10px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.04);
+    }
+    .tabs{display:flex; gap:8px;}
+    .tab{
+      cursor:pointer; user-select:none;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.04);
+      color:var(--txt);
+      padding:8px 12px; border-radius:999px; font-size:13px;
+    }
+    .tab.active{
+      border-color: rgba(0,255,255,.35);
+      box-shadow: 0 0 0 2px rgba(0,255,255,.08) inset;
+    }
+    .grid{display:grid; grid-template-columns: 1.25fr .75fr; gap:14px;}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+
+    .card{
+      background: var(--panel);
+      border-radius: var(--r);
+      padding:16px;
+      box-shadow: var(--shadow);
+      position:relative;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .card::before{
+      content:"";
+      position:absolute; inset:-2px;
+      border-radius: calc(var(--r) + 2px);
+      background: linear-gradient(90deg, rgba(0,255,255,.45), rgba(255,0,255,.35));
+      filter: blur(12px);
+      opacity:.22;
+      pointer-events:none;
+    }
+    .card > *{position:relative}
+
+    .hint{color:var(--muted); font-size:13px; line-height:1.35; margin-top:6px}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .btn{
+      cursor:pointer; user-select:none;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.04);
+      color:var(--txt);
+      padding:9px 12px;
+      border-radius: 12px;
+      font-size:13px;
+    }
+    .btn:hover{border-color: rgba(0,255,255,.25)}
+    .btn.danger:hover{border-color: rgba(255,60,60,.35)}
+    .btn.primary{
+      border-color: rgba(0,255,255,.28);
+      box-shadow: 0 0 0 2px rgba(0,255,255,.08) inset;
+    }
+
+    .inputs{display:grid; grid-template-columns: 1fr; gap:12px; margin-top:12px;}
+    .field{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.03);
+      border-radius: 14px;
+      padding:12px;
+    }
+    .field h3{
+      margin:0 0 10px 0;
+      font-size:13px;
+      letter-spacing:.04em;
+      text-transform:uppercase;
+      color: #cdefff;
+      opacity:.95;
+    }
+    label{display:block; font-size:12px; color:var(--muted); margin:10px 0 6px}
+    input[type="text"], input[type="url"]{
+      width:100%;
+      padding:10px 10px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(10,18,48,.55);
+      color:var(--txt);
+      outline:none;
+    }
+    input[type="text"]:focus, input[type="url"]:focus{
+      border-color: rgba(0,255,255,.28);
+      box-shadow: 0 0 0 2px rgba(0,255,255,.08);
+    }
+    input[type="file"]{width:100%}
+    .small{font-size:12px;color:var(--muted);margin-top:6px}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace}
+    textarea{
+      width:100%;
+      min-height:160px;
+      resize:vertical;
+      padding:12px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(10,18,48,.55);
+      color:var(--txt);
+      outline:none;
+    }
+    .previewFrame{
+      width:100%;
+      aspect-ratio: 16 / 9;
+      border:0;
+      border-radius: 16px;
+      background: transparent;
+      box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 18px 60px rgba(0,0,0,.55);
+    }
+    .divider{height:1px;background:rgba(255,255,255,.10); margin:12px 0}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="title">
+        <h1>Редактор — Панель звуков</h1>
+        <div class="badge">3 кнопки • картинки + звуки • GitHub Pages</div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" data-tab="editor">Редактор</div>
+        <div class="tab" data-tab="export">Экспорт / iframe</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div id="tab-editor">
+          <div class="row" style="justify-content:space-between">
+            <div class="hint">
+              Выбери для каждой кнопки картинку и звук (или вставь ссылки). Настройки сохраняются в браузере.
+            </div>
+            <div class="row">
+              <div class="btn primary" id="btnPlayTest">▶ Тест</div>
+              <div class="btn" id="btnStopAll">■ Стоп</div>
+              <div class="btn danger" id="btnReset">Сбросить</div>
+            </div>
+          </div>
+
+          <div class="inputs" id="editorGrid"></div>
+        </div>
+
+        <div id="tab-export" style="display:none">
+          <div class="hint">
+            Генерация iframe-кода панели. Для лёгкой раздачи лучше использовать URL на файлы (в репозитории).
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row" style="gap:8px; margin-bottom:8px">
+            <div class="btn primary" id="btnBuildIframe">Сформировать iframe</div>
+            <div class="btn" id="btnCopyIframe">Копировать iframe</div>
+            <div class="btn" id="btnCopyConfig">Копировать конфиг (JSON)</div>
+            <div class="btn" id="btnPasteConfig">Вставить конфиг (JSON)</div>
+          </div>
+
+          <label class="small">iframe-код:</label>
+          <textarea id="iframeCode" class="mono" spellcheck="false"></textarea>
+
+          <label class="small">Предпросмотр:</label>
+          <iframe class="previewFrame" id="iframePreview"></iframe>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:10px;">
+          Панель — предпросмотр
+        </div>
+        <iframe class="previewFrame" id="livePreview"></iframe>
+
+        <div class="divider"></div>
+
+        <div class="hint">
+          Если звук не играет: чаще всего формат/кодек (попробуй mp3).
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const LS_KEY = "sound_panel_3_v2_fixed";
+
+  const defaultButtons = Array.from({length:3}, (_,i)=>({
+    id: i,
+    title: `Кнопка ${i+1}`,
+    icon: "",
+    sound: "",
+    volume: 1
+  }));
+
+  function clamp(n,min,max){ return Math.max(min, Math.min(max, n)); }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return { buttons: defaultButtons };
+      const parsed = JSON.parse(raw);
+      if(!parsed?.buttons?.length) return { buttons: defaultButtons };
+      parsed.buttons = parsed.buttons.slice(0,3).map((b,i)=>({
+        id:i,
+        title: String(b.title ?? `Кнопка ${i+1}`),
+        icon: String(b.icon ?? ""),
+        sound: String(b.sound ?? ""),
+        volume: clamp(Number(b.volume ?? 1), 0, 1)
+      }));
+      while(parsed.buttons.length < 3){
+        parsed.buttons.push({...defaultButtons[parsed.buttons.length]});
+      }
+      return parsed;
+    }catch(e){
+      return { buttons: defaultButtons };
+    }
+  }
+
+  function saveState(state){
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+  }
+
+  async function fileToDataURL(file){
+    return await new Promise((res, rej)=>{
+      const r = new FileReader();
+      r.onload = () => res(String(r.result));
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  }
+
+  function shorten(s){
+    if(!s) return "(пусто)";
+    if(s.startsWith("data:")) return "data:... (встроено)";
+    return s.length > 42 ? s.slice(0,42) + "…" : s;
+  }
+
+  // ---- Panel HTML (FIX: dataURL -> BlobURL for audio & images) ----
+  function buildPanelHTML(config){
+    const safe = (s)=> String(s ?? "").replace(/[<>&"]/g, ch => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[ch]));
+    const data = JSON.stringify(config);
+
+    return `<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<style>
+  :root{
+    --panel: rgba(7,12,30,.30);
+    --txt: #d7f7ff;
+    --r: 20px;
+  }
+  html,body{margin:0;width:100%;height:100%;background:transparent;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--txt);}
+  .wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;}
+  .panel{
+    width: min(720px, 100%);
+    background: var(--panel);
+    border-radius: var(--r);
+    position: relative;
+    padding: 14px 14px 16px;
+    border: 1px solid rgba(255,255,255,.10);
+    box-shadow: 0 18px 60px rgba(0,0,0,.45);
+    overflow:hidden;
+  }
+  .panel::before{
+    content:"";
+    position:absolute; inset:-2px;
+    border-radius: calc(var(--r) + 2px);
+    background: linear-gradient(90deg, rgba(0,255,255,.55), rgba(255,0,255,.45));
+    filter: blur(14px);
+    opacity:.35;
+    pointer-events:none;
+  }
+  .panel > *{position:relative}
+  .header{
+    text-align:center;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    font-size: 16px;
+    margin: 2px 0 10px;
+    opacity:.95;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .btn{
+    height: 92px;
+    border-radius: 16px;
+    background: rgba(10,18,48,.55);
+    border: 1px solid rgba(255,255,255,.10);
+    cursor: pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    user-select:none;
+    position:relative;
+  }
+  .btn::after{
+    content:"";
+    position:absolute; inset:-1px;
+    border-radius: 16px;
+    background:
+      radial-gradient(180px 140px at 30% 20%, rgba(0,255,255,.18), transparent 60%),
+      radial-gradient(180px 140px at 80% 80%, rgba(255,0,255,.14), transparent 60%);
+    opacity:.9;
+    pointer-events:none;
+  }
+  .btn:hover{ border-color: rgba(0,255,255,.22); }
+  .icon{
+    width: 46px; height: 46px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 10px rgba(0,255,255,.18));
+    z-index:2;
+  }
+  .fallback{
+    font-size: 12px;
+    opacity:.75;
+    padding: 0 10px;
+    text-align:center;
+    z-index:2;
+  }
+  .toast{
+    position:absolute;
+    left:50%; bottom:10px;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,.45);
+    border: 1px solid rgba(255,255,255,.12);
+    padding: 8px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    opacity: 0;
+    transition: opacity .18s ease;
+    pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <div class="header">${safe("ПАНЕЛЬ ЗВУКОВ")}</div>
+    <div class="grid" id="grid"></div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<script>
+  const CONFIG = ${data};
+  const grid = document.getElementById('grid');
+  const toast = document.getElementById('toast');
+
+  const players = []; // Audio instances
+  const objectUrls = new Set(); // to revoke later
+
+  function showToast(text){
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>toast.classList.remove('show'), 950);
+  }
+
+  function stopAll(){
+    players.forEach(a => { try{ a.pause(); a.currentTime = 0; }catch(e){} });
+  }
+
+  function dataUrlToBlobUrl(dataUrl){
+    // data:[mime];base64,AAAA
+    try{
+      const m = String(dataUrl).match(/^data:([^;]+);base64,(.*)$/);
+      if(!m) return dataUrl; // not base64 data url
+      const mime = m[1];
+      const b64 = m[2];
+      const bin = atob(b64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for(let i=0;i<len;i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], {type:mime});
+      const url = URL.createObjectURL(blob);
+      objectUrls.add(url);
+      return url;
+    }catch(e){
+      return dataUrl; // fallback
+    }
+  }
+
+  function cleanupUrl(url){
+    if(objectUrls.has(url)){
+      try{ URL.revokeObjectURL(url); }catch(e){}
+      objectUrls.delete(url);
+    }
+  }
+
+  window.addEventListener('beforeunload', ()=>{
+    objectUrls.forEach(u=>{ try{ URL.revokeObjectURL(u); }catch(e){} });
+    objectUrls.clear();
+  });
+
+  function makeButton(b, idx){
+    const el = document.createElement('div');
+    el.className = 'btn';
+    el.title = b.title || ('Кнопка ' + (idx+1));
+
+    // ICON
+    if(b.icon){
+      const img = document.createElement('img');
+      img.className = 'icon';
+      // FIX: if icon is data:base64 -> blob url
+      const iconSrc = String(b.icon).startsWith('data:') ? dataUrlToBlobUrl(b.icon) : b.icon;
+      img.src = iconSrc;
+      img.alt = b.title || ('Кнопка ' + (idx+1));
+      img.onerror = () => showToast('Иконка не загрузилась');
+      el.appendChild(img);
+    } else {
+      const fb = document.createElement('div');
+      fb.className = 'fallback';
+      fb.textContent = b.title || ('Кнопка ' + (idx+1));
+      el.appendChild(fb);
+    }
+
+    // AUDIO (создаём один Audio на кнопку, но src подменяем на blob-url при клике)
+    const audio = new Audio();
+    audio.preload = 'auto';
+    players.push(audio);
+
+    el.addEventListener('click', async () => {
+      try{
+        stopAll();
+
+        if(!b.sound){
+          showToast('Нет звука у кнопки');
+          return;
+        }
+
+        // FIX: if sound is data:base64 -> blob url
+        let src = b.sound;
+        let tempUrl = null;
+        if(String(src).startsWith('data:')){
+          tempUrl = dataUrlToBlobUrl(src);
+          src = tempUrl;
+        }
+
+        audio.src = src;
+        audio.volume = (typeof b.volume === 'number') ? Math.max(0, Math.min(1, b.volume)) : 1;
+        audio.currentTime = 0;
+        audio.load();
+
+        const p = audio.play();
+        if(p && typeof p.then === 'function') await p;
+
+        showToast('▶ ' + (b.title || ('Кнопка ' + (idx+1))));
+
+        // когда закончится — подчистим временный blob url звука
+        if(tempUrl){
+          audio.onended = () => cleanupUrl(tempUrl);
+          audio.onerror = () => cleanupUrl(tempUrl);
+        }
+      }catch(e){
+        showToast('Не удалось воспроизвести (проверь mp3)');
+      }
+    });
+
+    return el;
+  }
+
+  CONFIG.buttons.slice(0,3).forEach((b, i) => grid.appendChild(makeButton(b, i)));
+  window.stopAllSounds = stopAll;
+<\/script>
+</body>
+</html>`;
+  }
+
+  // ---- UI init ----
+  let state = loadState();
+  const editorGrid = document.getElementById("editorGrid");
+  const livePreview = document.getElementById("livePreview");
+  const iframePreview = document.getElementById("iframePreview");
+  const iframeCode = document.getElementById("iframeCode");
+
+  function renderEditor(){
+    editorGrid.innerHTML = "";
+    state.buttons.forEach((b, idx)=>{
+      const block = document.createElement("div");
+      block.className = "field";
+      block.innerHTML = `
+        <h3>Кнопка ${idx+1}</h3>
+
+        <label>Название (подсказка)</label>
+        <input type="text" data-k="title" data-i="${idx}" value="${(b.title||"").replace(/"/g,'&quot;')}" />
+
+        <label>Картинка (URL)</label>
+        <input type="url" data-k="icon" data-i="${idx}" placeholder="https://.../icon.png" value="${(b.icon||"").replace(/"/g,'&quot;')}" />
+
+        <label>или загрузить картинку</label>
+        <input type="file" accept="image/*" data-file="icon" data-i="${idx}" />
+
+        <label>Звук (URL)</label>
+        <input type="url" data-k="sound" data-i="${idx}" placeholder="https://.../sound.mp3" value="${(b.sound||"").replace(/"/g,'&quot;')}" />
+
+        <label>или загрузить звук</label>
+        <input type="file" accept="audio/*" data-file="sound" data-i="${idx}" />
+
+        <label>Громкость (0…1)</label>
+        <input type="text" data-k="volume" data-i="${idx}" value="${String(b.volume ?? 1)}" />
+
+        <div class="small mono">icon: ${shorten(b.icon)}<br>sound: ${shorten(b.sound)}</div>
+      `;
+      editorGrid.appendChild(block);
+    });
+
+    editorGrid.querySelectorAll('input[data-k]').forEach(inp=>{
+      inp.addEventListener("input", ()=>{
+        const i = Number(inp.dataset.i);
+        const k = inp.dataset.k;
+        let v = inp.value;
+        if(k === "volume") v = clamp(Number(v || 1), 0, 1);
+        state.buttons[i][k] = v;
+        saveState(state);
+        refreshPreviews();
+      });
+    });
+
+    editorGrid.querySelectorAll('input[data-file]').forEach(inp=>{
+      inp.addEventListener("change", async ()=>{
+        const i = Number(inp.dataset.i);
+        const kind = inp.dataset.file;
+        const file = inp.files && inp.files[0];
+        if(!file) return;
+
+        const dataUrl = await fileToDataURL(file);
+        state.buttons[i][kind] = dataUrl;   // <-- сохраняем в кнопку (это и было нужно)
+        saveState(state);
+
+        // важно: перерисуем, чтобы ты увидела, что именно записалось
+        renderEditor();
+        refreshPreviews();
+      });
+    });
+  }
+
+  function refreshPreviews(){
+    const html = buildPanelHTML({buttons: state.buttons});
+    livePreview.srcdoc = html;
+    if(iframePreview.srcdoc) iframePreview.srcdoc = html;
+  }
+
+  // ---- Controls ----
+  document.getElementById("btnPlayTest").addEventListener("click", ()=>{
+    const b = state.buttons.find(x=>x.sound);
+    if(!b){ alert("Сначала добавь звук хотя бы в одну кнопку."); return; }
+    const a = new Audio();
+    a.src = b.sound;
+    a.volume = clamp(Number(b.volume ?? 1), 0, 1);
+    a.play().catch(()=>alert("Не удалось воспроизвести. Попробуй mp3."));
+  });
+
+  document.getElementById("btnStopAll").addEventListener("click", ()=>{
+    try{ livePreview.contentWindow.stopAllSounds?.(); }catch(e){}
+    try{ iframePreview.contentWindow.stopAllSounds?.(); }catch(e){}
+  });
+
+  document.getElementById("btnReset").addEventListener("click", ()=>{
+    if(!confirm("Сбросить все 3 кнопки?")) return;
+    state = {buttons: defaultButtons.map(b=>({...b}))};
+    saveState(state);
+    renderEditor();
+    refreshPreviews();
+  });
+
+  // ---- Export ----
+  function buildIframe(){
+    const html = buildPanelHTML({buttons: state.buttons});
+    const esc = html.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    const code = `<iframe style="border:0;width:100%;height:100%;border-radius:16px;overflow:hidden;" srcdoc="${esc}"></iframe>`;
+    iframeCode.value = code;
+    iframePreview.srcdoc = html;
+  }
+
+  document.getElementById("btnBuildIframe").addEventListener("click", buildIframe);
+  document.getElementById("btnCopyIframe").addEventListener("click", async ()=>{
+    if(!iframeCode.value.trim()) buildIframe();
+    try{ await navigator.clipboard.writeText(iframeCode.value); alert("iframe скопирован!"); }
+    catch(e){ alert("Не получилось скопировать. Выдели и Ctrl+C."); }
+  });
+
+  document.getElementById("btnCopyConfig").addEventListener("click", async ()=>{
+    const json = JSON.stringify(state, null, 2);
+    try{ await navigator.clipboard.writeText(json); alert("Конфиг скопирован!"); }
+    catch(e){ prompt("Скопируй вручную:", json); }
+  });
+
+  document.getElementById("btnPasteConfig").addEventListener("click", ()=>{
+    const raw = prompt("Вставь JSON-конфиг сюда:");
+    if(!raw) return;
+    try{
+      const parsed = JSON.parse(raw);
+      if(!parsed?.buttons?.length) throw new Error("bad");
+      parsed.buttons = parsed.buttons.slice(0,3);
+      while(parsed.buttons.length < 3) parsed.buttons.push({...defaultButtons[parsed.buttons.length]});
+      // нормализуем volume
+      parsed.buttons = parsed.buttons.map((b,i)=>({
+        id:i,
+        title:String(b.title ?? `Кнопка ${i+1}`),
+        icon:String(b.icon ?? ""),
+        sound:String(b.sound ?? ""),
+        volume: clamp(Number(b.volume ?? 1), 0, 1)
+      }));
+      state = parsed;
+      saveState(state);
+      renderEditor();
+      refreshPreviews();
+      alert("Готово! Конфиг применён.");
+    }catch(e){
+      alert("Не похоже на корректный JSON-конфиг.");
+    }
+  });
+
+  // ---- Tabs ----
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.addEventListener("click", ()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+      t.classList.add("active");
+      const tab = t.dataset.tab;
+      document.getElementById("tab-editor").style.display = (tab==="editor") ? "" : "none";
+      document.getElementById("tab-export").style.display = (tab==="export") ? "" : "none";
+      if(tab==="export") buildIframe();
+    });
+  });
+
+  // init
+  renderEditor();
+  refreshPreviews();
+})();
+</script>
+</body>
+</html>
